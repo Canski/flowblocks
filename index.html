@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowBlocks</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F3EE;
+    --warm-white: #FDFAF7;
+    --ink: #1A1814;
+    --ink-light: #6B6560;
+    --green: #2D6A4F;
+    --green-light: #52B788;
+    --green-pale: #D8F3DC;
+    --blue: #1B4F72;
+    --blue-light: #5DADE2;
+    --amber: #D4A017;
+    --amber-pale: #FEF9E7;
+    --red: #C0392B;
+    --border: rgba(26,24,20,0.1);
+    --shadow: 0 2px 20px rgba(26,24,20,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 20px 16px 48px;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(82,183,136,0.06) 0%, transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(93,173,226,0.06) 0%, transparent 50%);
+  }
+  .app { position: relative; z-index: 1; width: 100%; max-width: 440px; }
+
+  /* ── HEADER ── */
+  .header { text-align: center; margin-bottom: 28px; padding-top: 4px; }
+  .header-eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--green-light); margin-bottom: 6px;
+  }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.1; margin-bottom: 6px;
+  }
+  .header p { font-size: 13px; color: var(--ink-light); }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--warm-white); border-radius: 20px; padding: 24px 20px;
+    box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 12px;
+  }
+
+  /* ── SECTION LABEL ── */
+  .section-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--ink-light); margin-bottom: 12px;
+  }
+
+  /* ── TASK LIST (setup) ── */
+  #taskList { display: flex; flex-direction: column; gap: 7px; }
+  .task-item {
+    display: flex; align-items: center; gap: 9px;
+    background: var(--cream); border: 1.5px solid var(--border);
+    border-radius: 11px; padding: 9px 12px;
+  }
+  .task-num {
+    font-size: 11px; font-weight: 600; color: var(--ink-light);
+    min-width: 16px; text-align: center;
+  }
+  .task-input {
+    flex: 1; border: none; background: transparent;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink); outline: none;
+  }
+  .task-input::placeholder { color: #C4BCB4; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    font-family: 'DM Sans', sans-serif; font-weight: 600;
+    border: none; border-radius: 13px; cursor: pointer;
+    transition: all 0.16s ease; width: 100%;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-lg { font-size: 15px; padding: 13px 24px; }
+  .btn-sm { font-size: 13px; padding: 10px 16px; }
+
+  .btn-green  { background: var(--green); color: #fff; box-shadow: 0 4px 14px rgba(45,106,79,0.25); }
+  .btn-green:hover  { background: #235C42; }
+  .btn-blue   { background: var(--blue);  color: #fff; box-shadow: 0 4px 14px rgba(27,79,114,0.25); }
+  .btn-blue:hover   { background: #154360; }
+  .btn-amber  { background: var(--amber); color: #fff; box-shadow: 0 4px 14px rgba(212,160,23,0.25); }
+  .btn-amber:hover  { background: #b8880f; }
+  .btn-ghost  { background: var(--cream); color: var(--ink-light); border: 1.5px solid var(--border); font-weight: 500; }
+  .btn-ghost:hover  { border-color: var(--ink-light); color: var(--ink); }
+  .btn-danger { background: #FDEDEC; color: var(--red); border: 1.5px solid #F5B7B1; font-weight: 500; }
+  .btn-danger:hover { background: #F5B7B1; }
+
+  /* ── PROGRESS DOTS ── */
+  .progress-bar { display: flex; gap: 4px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+  .pdot { height: 4px; border-radius: 2px; background: var(--border); flex: 1; max-width: 26px; transition: background 0.3s; }
+  .pdot.done   { background: var(--green-light); }
+  .pdot.active { background: var(--green); }
+
+  /* ── TIMER SCREEN ── */
+  .timer-section { text-align: center; }
+
+  /* Top bar with back-to-list button */
+  .timer-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .back-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 13px; font-weight: 500; color: var(--ink-light);
+    background: var(--cream); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 7px 12px; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .back-btn:hover { border-color: var(--ink-light); color: var(--ink); }
+
+  .paused-pill {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--amber);
+    background: var(--amber-pale); border-radius: 20px;
+    padding: 4px 10px; opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .paused-pill.visible { opacity: 1; }
+
+  .task-label-sm { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-light); margin-bottom: 4px; }
+  .task-name-display {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.15rem, 4.5vw, 1.5rem);
+    color: var(--ink); margin-bottom: 16px; line-height: 1.25;
+  }
+
+  /* Smaller ring */
+  .ring-wrap { position: relative; width: 160px; height: 160px; margin: 0 auto 16px; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-bg { stroke: var(--border); fill: none; stroke-width: 7; }
+  .ring-prog {
+    fill: none; stroke-width: 7; stroke-linecap: round;
+    stroke-dasharray: 452; stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.4s ease;
+  }
+  .ring-prog.frozen { transition: stroke-dashoffset 0s, stroke 0.4s ease; }
+  .ring-prog.work { stroke: var(--green-light); }
+  .ring-prog.ext  { stroke: var(--amber); }
+  .ring-prog.brk  { stroke: var(--blue-light); }
+
+  .ring-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .ring-time {
+    font-family: 'DM Serif Display', serif; font-size: 2.4rem;
+    color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums;
+  }
+  .ring-mode {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-light); margin-top: 3px;
+  }
+
+  .ext-badge {
+    display: inline-block; background: var(--amber-pale); color: var(--amber);
+    font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+    margin-bottom: 10px; letter-spacing: 0.05em;
+  }
+
+  /* Control rows */
+  .ctrl-row { display: flex; gap: 8px; margin-top: 10px; }
+  .ctrl-row .btn { flex: 1; margin-top: 0; }
+
+  /* ── TASK PEEK PANEL ── */
+  .peek-toggle {
+    width: 100%; background: var(--warm-white);
+    border: 1px solid var(--border); border-radius: 14px;
+    padding: 11px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-light);
+    box-shadow: var(--shadow); margin-bottom: 12px; transition: all 0.15s;
+  }
+  .peek-toggle:hover { color: var(--ink); border-color: var(--ink-light); }
+  .peek-arrow { transition: transform 0.25s; font-size: 11px; }
+  .peek-arrow.open { transform: rotate(180deg); }
+
+  .peek-panel {
+    background: var(--warm-white); border-radius: 16px;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    overflow: hidden; max-height: 0;
+    transition: max-height 0.3s ease, padding 0.3s ease;
+    margin-bottom: 12px;
+  }
+  .peek-panel.open { max-height: 500px; padding: 16px 18px; }
+
+  .peek-list { display: flex; flex-direction: column; gap: 6px; }
+  .peek-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 10px; border-radius: 9px;
+    font-size: 13px; color: var(--ink-light);
+  }
+  .peek-item.current {
+    background: var(--green-pale); color: var(--green);
+    font-weight: 600;
+  }
+  .peek-item.done-item { text-decoration: line-through; opacity: 0.45; }
+  .peek-num { font-size: 10px; font-weight: 700; min-width: 16px; text-align: center; }
+  .peek-add-note {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--ink-light); text-align: center;
+  }
+
+  /* ── BREAK SCREEN ── */
+  .break-section { text-align: center; }
+  .break-emoji { font-size: 2.6rem; margin-bottom: 10px; }
+  .break-title { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--blue); margin-bottom: 5px; line-height: 1.2; }
+  .break-sub { font-size: 13px; color: var(--ink-light); margin-bottom: 22px; }
+
+  /* ── READY SCREEN ── */
+  .ready-section { text-align: center; padding: 8px 0; }
+  .ready-icon { font-size: 2.8rem; margin-bottom: 14px; }
+  .ready-title { font-family: 'DM Serif Display', serif; font-size: 1.7rem; color: var(--ink); margin-bottom: 5px; }
+  .ready-sub { font-size: 13px; color: var(--ink-light); margin-bottom: 24px; }
+
+  /* ── DONE SCREEN ── */
+  .done-section { text-align: center; padding: 12px 0; }
+  .done-emoji { font-size: 3.5rem; margin-bottom: 14px; display: block; }
+  .done-title { font-family: 'DM Serif Display', serif; font-size: 1.9rem; color: var(--amber); margin-bottom: 8px; text-shadow: 0 0 32px rgba(212,160,23,0.35); }
+  .done-sub { font-size: 13px; color: var(--ink-light); margin-bottom: 24px; }
+
+  .footer { text-align: center; margin-top: 20px; font-size: 11px; color: var(--ink-light); opacity: 0.5; }
+  .hidden { display: none !important; }
+  .mt12 { margin-top: 12px; }
+  .mt8  { margin-top: 8px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; top: 18px; left: 50%;
+    transform: translateX(-50%) translateY(-70px);
+    background: var(--ink); color: #fff;
+    padding: 10px 18px; border-radius: 11px;
+    font-size: 13px; font-weight: 500; z-index: 200;
+    transition: transform 0.28s ease; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 380px) {
+    .ring-time { font-size: 2rem; }
+    .ring-wrap { width: 140px; height: 140px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-eyebrow">Productivity · Focus</div>
+    <h1>FlowBlocks</h1>
+    <p>Your day. In focused blocks.</p>
+  </div>
+
+  <!-- ════════════════════════
+       SETUP SCREEN
+  ════════════════════════ -->
+  <div id="setupSection">
+    <div class="card">
+      <div class="section-label">Your tasks for today (up to 15)</div>
+      <div id="taskList"></div>
+      <button class="btn btn-lg btn-green mt12" onclick="startDay()">▶ &nbsp;Start My Day</button>
+    </div>
+    <div class="footer">20 min focus · optional +10 min · 15 min break</div>
+  </div>
+
+  <!-- ════════════════════════
+       TIMER SCREEN
+  ════════════════════════ -->
+  <div id="timerSection" class="hidden">
+    <div class="card timer-section">
+
+      <!-- Top bar: back link + paused indicator -->
+      <div class="timer-topbar">
+        <button class="back-btn" onclick="goBackToList()">← Edit tasks</button>
+        <span class="paused-pill" id="pausedPill">⏸ Paused</span>
+      </div>
+
+      <!-- Progress dots -->
+      <div class="progress-bar" id="progressBar"></div>
+
+      <!-- Current task name -->
+      <div class="task-label-sm">Now working on</div>
+      <div class="task-name-display" id="currentTaskName">—</div>
+
+      <!-- Ring timer -->
+      <div class="ring-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle class="ring-bg" cx="80" cy="80" r="72"/>
+          <circle class="ring-prog work" id="ringProg" cx="80" cy="80" r="72"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="ring-time" id="timerDisplay">20:00</div>
+          <div class="ring-mode" id="timerMode">Focus</div>
+        </div>
+      </div>
+
+      <!-- Extension -->
+      <div id="extBadge" class="ext-badge hidden">+10 min extension active</div>
+      <button id="extendBtn" class="btn btn-lg btn-amber hidden mt8" onclick="extendTimer()">
+        +10 More Minutes
+      </button>
+
+      <!-- Controls: Pause | Prev | Skip/Next -->
+      <div class="ctrl-row mt12">
+        <button class="btn btn-sm btn-ghost" id="pauseBtn" onclick="togglePause()">⏸ Pause</button>
+        <button class="btn btn-sm btn-ghost" onclick="prevTask()">← Prev</button>
+        <button class="btn btn-sm btn-danger" id="skipBtn" onclick="skipTask()">Skip →</button>
+      </div>
+    </div>
+
+    <!-- Task peek panel -->
+    <button class="peek-toggle" onclick="togglePeek()" id="peekToggle">
+      <span>📋 &nbsp;See all tasks</span>
+      <span class="peek-arrow" id="peekArrow">▼</span>
+    </button>
+    <div class="peek-panel" id="peekPanel">
+      <div class="peek-list" id="peekList"></div>
+      <div class="peek-add-note">To add or remove tasks, use ← Edit tasks above</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════
+       BREAK SCREEN
+  ════════════════════════ -->
+  <div id="breakSection" class="hidden">
+    <div class="card break-section">
+      <div class="progress-bar" id="progressBarBreak"></div>
+      <div class="break-emoji">☕</div>
+      <div class="break-title">Time for a proper break.</div>
+      <div class="break-sub">Step away. You've earned it.</div>
+      <div class="ring-wrap">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle class="ring-bg" cx="80" cy="80" r="72"/>
+          <circle class="ring-prog brk" id="breakRingProg" cx="80" cy="80" r="72"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="ring-time" id="breakDisplay">15:00</div>
+          <div class="ring-mode">Break</div>
+        </div>
+      </div>
+      <button class="btn btn-lg btn-blue" onclick="skipBreak()">Skip Break →</button>
+    </div>
+  </div>
+
+  <!-- ════════════════════════
+       READY SCREEN
+  ════════════════════════ -->
+  <div id="readySection" class="hidden">
+    <div class="card ready-section">
+      <div class="ready-icon">🎯</div>
+      <div class="ready-title">Ready for the next one?</div>
+      <div class="ready-sub" id="readyTaskName"></div>
+      <button class="btn btn-lg btn-green" onclick="beginNextTask()">Let's go →</button>
+      <p style="font-size:12px;color:var(--ink-light);margin-top:10px;">Take your time — no rush.</p>
+    </div>
+  </div>
+
+  <!-- ════════════════════════
+       DONE SCREEN
+  ════════════════════════ -->
+  <div id="doneSection" class="hidden">
+    <div class="card done-section">
+      <span class="done-emoji">🎉</span>
+      <div class="done-title">Day crushed.</div>
+      <div class="done-sub">Every task done. That's a brilliant day's work.</div>
+      <button class="btn btn-lg btn-green" onclick="resetApp()">Start fresh tomorrow</button>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════
+//  STATE
+// ══════════════════════════════
+let tasks = [];
+let currentIdx = 0;
+let interval = null;
+let secsLeft = 0;
+let totalSecs = 0;
+let isPaused = false;
+let isExtended = false;
+let peekOpen = false;
+// Store input values so we can restore them when going back
+let savedInputs = [];
+
+// ══════════════════════════════
+//  BUILD SETUP LIST
+// ══════════════════════════════
+function buildTaskList(restore) {
+  const list = document.getElementById('taskList');
+  list.innerHTML = '';
+  for (let i = 0; i < 15; i++) {
+    const row = document.createElement('div');
+    row.className = 'task-item';
+    row.innerHTML = `
+      <span class="task-num">${i + 1}</span>
+      <input class="task-input" type="text" placeholder="Task ${i + 1}" maxlength="60"
+             value="${(restore && restore[i]) ? escHtml(restore[i]) : ''}" />
+    `;
+    list.appendChild(row);
+  }
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function getInputValues() {
+  return [...document.querySelectorAll('.task-input')].map(i => i.value.trim());
+}
+
+// ══════════════════════════════
+//  START / BACK
+// ══════════════════════════════
+function startDay() {
+  const vals = getInputValues();
+  tasks = vals.filter(v => v.length > 0);
+  if (!tasks.length) { showToast('Add at least one task first!'); return; }
+  savedInputs = vals;
+  currentIdx = 0;
+  showSection('timerSection');
+  startWorkTimer();
+}
+
+function goBackToList() {
+  // Pause timer silently
+  clearInterval(interval);
+  interval = null;
+  isPaused = true; // mark so resume works if they come back
+  // Restore the setup screen with whatever was typed
+  buildTaskList(savedInputs);
+  showSection('setupSection');
+}
+
+// When they hit Start again from setup (after going back), we resume from where they were
+// Actually we just rebuild fresh from inputs — simpler and clearer
+// Override startDay to be aware of returning mid-session
+function startDayOrResume() {
+  const vals = getInputValues();
+  const newTasks = vals.filter(v => v.length > 0);
+  if (!newTasks.length) { showToast('Add at least one task first!'); return; }
+
+  // If tasks changed or session new, restart
+  tasks = newTasks;
+  savedInputs = vals;
+
+  // If returning mid-session to the same task, keep index valid
+  if (currentIdx >= tasks.length) currentIdx = tasks.length - 1;
+  if (currentIdx < 0) currentIdx = 0;
+
+  isPaused = false;
+  isExtended = false;
+  showSection('timerSection');
+  startWorkTimer();
+}
+
+// ══════════════════════════════
+//  PROGRESS BAR
+// ══════════════════════════════
+function renderProgressBar(id) {
+  const bar = document.getElementById(id);
+  bar.innerHTML = '';
+  tasks.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'pdot' +
+      (i < currentIdx ? ' done' : '') +
+      (i === currentIdx ? ' active' : '');
+    bar.appendChild(d);
+  });
+}
+
+// ══════════════════════════════
+//  TASK PEEK PANEL
+// ══════════════════════════════
+function renderPeek() {
+  const list = document.getElementById('peekList');
+  list.innerHTML = '';
+  tasks.forEach((t, i) => {
+    const row = document.createElement('div');
+    row.className = 'peek-item' +
+      (i === currentIdx ? ' current' : '') +
+      (i < currentIdx  ? ' done-item' : '');
+    row.innerHTML = `<span class="peek-num">${i + 1}</span><span>${escHtml(t)}</span>`;
+    list.appendChild(row);
+  });
+}
+
+function togglePeek() {
+  peekOpen = !peekOpen;
+  document.getElementById('peekPanel').classList.toggle('open', peekOpen);
+  document.getElementById('peekArrow').classList.toggle('open', peekOpen);
+  if (peekOpen) renderPeek();
+}
+
+// ══════════════════════════════
+//  WORK TIMER
+// ══════════════════════════════
+function startWorkTimer() {
+  isExtended = false;
+  isPaused = false;
+  clearInterval(interval);
+
+  document.getElementById('currentTaskName').textContent = tasks[currentIdx];
+  document.getElementById('extendBtn').classList.add('hidden');
+  document.getElementById('extBadge').classList.add('hidden');
+  document.getElementById('timerMode').textContent = 'Focus';
+  setPausedUI(false);
+  setRingClass('work');
+  renderProgressBar('progressBar');
+  if (peekOpen) renderPeek();
+
+  startCountdown(20 * 60, onWorkEnd);
+}
+
+function onWorkEnd() {
+  playChime();
+  // Show extend button (only if not already extended)
+  if (!isExtended) {
+    document.getElementById('extendBtn').classList.remove('hidden');
+  } else {
+    goToBreak();
+  }
+}
+
+function extendTimer() {
+  isExtended = true;
+  document.getElementById('extendBtn').classList.add('hidden');
+  document.getElementById('extBadge').classList.remove('hidden');
+  document.getElementById('timerMode').textContent = 'Extra time';
+  setRingClass('ext');
+  startCountdown(10 * 60, goToBreak);
+}
+
+// ══════════════════════════════
+//  PAUSE / RESUME
+// ══════════════════════════════
+function togglePause() {
+  if (secsLeft <= 0) return;
+  isPaused = !isPaused;
+  const btn = document.getElementById('pauseBtn');
+
+  if (isPaused) {
+    clearInterval(interval);
+    interval = null;
+    setPausedUI(true);
+    btn.textContent = '▶ Resume';
+    document.getElementById('ringProg').classList.add('frozen');
+  } else {
+    setPausedUI(false);
+    btn.textContent = '⏸ Pause';
+    document.getElementById('ringProg').classList.remove('frozen');
+    interval = setInterval(() => {
+      secsLeft--;
+      updateTimerDisplay();
+      updateWorkRing();
+      if (secsLeft <= 0) { clearInterval(interval); interval = null; onWorkEnd(); }
+    }, 1000);
+  }
+}
+
+function setPausedUI(on) {
+  document.getElementById('pausedPill').classList.toggle('visible', on);
+}
+
+// ══════════════════════════════
+//  SKIP + PREVIOUS
+// ══════════════════════════════
+function skipTask() {
+  // Stop timer completely, go to break (or done if last task)
+  clearInterval(interval);
+  interval = null;
+  isPaused = false;
+  setPausedUI(false);
+  document.getElementById('extendBtn').classList.add('hidden');
+  document.getElementById('extBadge').classList.add('hidden');
+  goToBreak();
+}
+
+function prevTask() {
+  if (currentIdx <= 0) { showToast('Already on the first task!'); return; }
+  clearInterval(interval);
+  interval = null;
+  isPaused = false;
+  isExtended = false;
+  setPausedUI(false);
+  document.getElementById('extendBtn').classList.add('hidden');
+  document.getElementById('extBadge').classList.add('hidden');
+  currentIdx--;
+  startWorkTimer();
+}
+
+// ══════════════════════════════
+//  BREAK TIMER
+// ══════════════════════════════
+function goToBreak() {
+  showSection('breakSection');
+  renderProgressBar('progressBarBreak');
+  startBreakCountdown(15 * 60);
+}
+
+function startBreakCountdown(secs) {
+  clearInterval(interval);
+  secsLeft = secs;
+  totalSecs = secs;
+  updateBreakDisplay();
+  updateBreakRing();
+  interval = setInterval(() => {
+    secsLeft--;
+    updateBreakDisplay();
+    updateBreakRing();
+    if (secsLeft <= 0) { clearInterval(interval); interval = null; playChime(); afterBreak(); }
+  }, 1000);
+}
+
+function updateBreakDisplay() { document.getElementById('breakDisplay').textContent = fmt(secsLeft); }
+function updateBreakRing()    {
+  document.getElementById('breakRingProg').style.strokeDashoffset =
+    452 * (1 - secsLeft / totalSecs);
+}
+
+function skipBreak() { clearInterval(interval); interval = null; playChime(); afterBreak(); }
+
+function afterBreak() {
+  currentIdx++;
+  if (currentIdx >= tasks.length) { showDone(); return; }
+  showReadyPrompt();
+}
+
+// ══════════════════════════════
+//  READY PROMPT
+// ══════════════════════════════
+function showReadyPrompt() {
+  showSection('readySection');
+  document.getElementById('readyTaskName').textContent = `Up next: "${tasks[currentIdx]}"`;
+}
+function beginNextTask() { showSection('timerSection'); startWorkTimer(); }
+
+// ══════════════════════════════
+//  DONE
+// ══════════════════════════════
+function showDone() { showSection('doneSection'); }
+function resetApp() {
+  clearInterval(interval); interval = null;
+  tasks = []; currentIdx = 0; isPaused = false; isExtended = false;
+  savedInputs = [];
+  buildTaskList();
+  showSection('setupSection');
+}
+
+// ══════════════════════════════
+//  COUNTDOWN ENGINE
+// ══════════════════════════════
+function startCountdown(secs, onEnd) {
+  clearInterval(interval);
+  secsLeft = secs;
+  totalSecs = secs;
+  isPaused = false;
+  updateTimerDisplay();
+  updateWorkRing();
+  interval = setInterval(() => {
+    secsLeft--;
+    updateTimerDisplay();
+    updateWorkRing();
+    if (secsLeft <= 0) { clearInterval(interval); interval = null; onEnd(); }
+  }, 1000);
+}
+
+function updateTimerDisplay() { document.getElementById('timerDisplay').textContent = fmt(secsLeft); }
+function updateWorkRing() {
+  document.getElementById('ringProg').style.strokeDashoffset = 452 * (1 - secsLeft / totalSecs);
+}
+function setRingClass(cls) {
+  const r = document.getElementById('ringProg');
+  r.classList.remove('work','ext','brk');
+  r.classList.add(cls);
+}
+
+// ══════════════════════════════
+//  HELPERS
+// ══════════════════════════════
+function fmt(s) {
+  return String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+}
+
+function showSection(id) {
+  ['setupSection','timerSection','breakSection','readySection','doneSection']
+    .forEach(s => document.getElementById(s).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function playChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99].forEach((hz, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(ctx.destination);
+      o.type = 'sine'; o.frequency.value = hz;
+      const t = ctx.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.16, t + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.65);
+      o.start(t); o.stop(t + 0.75);
+    });
+  } catch(e) {}
+}
+
+// Wire up the Start button to the smarter version
+document.querySelector('#setupSection .btn-green').addEventListener('click', startDayOrResume);
+document.querySelector('#setupSection .btn-green').removeAttribute('onclick');
+
+// ══════════════════════════════
+//  INIT
+// ══════════════════════════════
+buildTaskList();
+</script>
+</body>
+</html>
